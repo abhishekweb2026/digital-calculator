@@ -30,16 +30,49 @@ jobs:
 
           if [ -z "$INDEX" ]; then
             echo "index.html not found"
-            find website -maxdepth 4 -type f
+            find website -maxdepth 5 -type f
             exit 1
           fi
 
           WEBROOT=$(dirname "$INDEX")
           cp -R "$WEBROOT"/. app/src/main/assets/
 
+      - name: Find and prepare app logo
+        run: |
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-hdpi
+          mkdir -p app/src/main/res/mipmap-mdpi
+          mkdir -p app/src/main/res/mipmap-xhdpi
+          mkdir -p app/src/main/res/mipmap-xxhdpi
+          mkdir -p app/src/main/res/mipmap-xxxhdpi
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+
+          LOGO=$(find website -type f \( -iname "logo.png" -o -iname "logo.jpg" -o -iname "logo.jpeg" \) | head -n 1)
+
+          if [ -z "$LOGO" ]; then
+            echo "logo file not found"
+            find website -maxdepth 5 -type f
+            exit 1
+          fi
+
+          cp "$LOGO" app/src/main/res/drawable/app_logo.png
+
+          cp "$LOGO" app/src/main/res/mipmap-mdpi/ic_launcher.png
+          cp "$LOGO" app/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp "$LOGO" app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp "$LOGO" app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp "$LOGO" app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+          cp "$LOGO" app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          cp "$LOGO" app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          cp "$LOGO" app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          cp "$LOGO" app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          cp "$LOGO" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
       - name: Create Android project
         run: |
           mkdir -p app/src/main/java/com/digital/calculator/app
+          mkdir -p app/src/main/res/values
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -64,7 +97,7 @@ jobs:
 
           cat > build.gradle <<'EOF'
           plugins {
-              id 'com.android.application' version '8.6.1' apply false
+              id 'com.android.application' version '8.9.1' apply false
           }
           EOF
 
@@ -75,14 +108,14 @@ jobs:
 
           android {
               namespace 'com.digital.calculator.app'
-              compileSdk 35
+              compileSdk 36
 
               defaultConfig {
                   applicationId 'com.digital.calculator.app'
                   minSdk 23
-                  targetSdk 35
-                  versionCode 2
-                  versionName '1.0.1'
+                  targetSdk 36
+                  versionCode 3
+                  versionName '1.0.2'
               }
           }
           EOF
@@ -95,6 +128,8 @@ jobs:
               <application
                   android:theme="@style/AppTheme"
                   android:label="Digital Calculator"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:usesCleartextTraffic="true">
 
                   <activity
@@ -111,8 +146,6 @@ jobs:
               </application>
           </manifest>
           EOF
-
-          mkdir -p app/src/main/res/values
 
           cat > app/src/main/res/values/styles.xml <<'EOF'
           <resources>
@@ -178,5 +211,5 @@ jobs:
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: DigitalCalculator-AAB
+          name: DigitalCalculator-AAB-API36
           path: app/build/outputs/bundle/release/app-release.aab
