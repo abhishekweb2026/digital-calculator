@@ -29,7 +29,7 @@ jobs:
           INDEX=$(find website -type f -name "index.html" | head -n 1)
 
           if [ -z "$INDEX" ]; then
-            echo "index.html not found"
+            echo "ERROR: index.html not found"
             find website -maxdepth 5 -type f
             exit 1
           fi
@@ -59,13 +59,13 @@ jobs:
           \) | head -n 1)
 
           if [ -z "$LOGO" ]; then
-            echo "ERROR: logo.png not found"
+            echo "ERROR: logo file not found"
             find website -maxdepth 5 -type f
             exit 1
           fi
 
           if [ -z "$SPLASH" ]; then
-            echo "ERROR: screen.png not found"
+            echo "ERROR: screen file not found"
             find website -maxdepth 5 -type f
             exit 1
           fi
@@ -87,6 +87,13 @@ jobs:
           cp "$LOGO" app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
           cp "$LOGO" app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
           cp "$LOGO" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
+      - name: Enable AndroidX
+        run: |
+          cat > gradle.properties <<'EOF'
+          android.useAndroidX=true
+          android.enableJetifier=true
+          EOF
 
       - name: Create Android project
         run: |
@@ -173,6 +180,7 @@ jobs:
                       android:exported="false"/>
 
               </application>
+
           </manifest>
           EOF
 
@@ -240,8 +248,10 @@ jobs:
                           SplashActivity.this,
                           MainActivity.class
                       );
+
                       startActivity(intent);
                       finish();
+
                   }, 1500);
               }
           }
