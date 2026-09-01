@@ -29,7 +29,7 @@ jobs:
           INDEX=$(find website -type f -name "index.html" | head -n 1)
 
           if [ -z "$INDEX" ]; then
-            echo "ERROR: index.html not found"
+            echo "index.html not found"
             find website -maxdepth 5 -type f
             exit 1
           fi
@@ -37,7 +37,7 @@ jobs:
           WEBROOT=$(dirname "$INDEX")
           cp -R "$WEBROOT"/. app/src/main/assets/
 
-      - name: Prepare app logo and splash
+      - name: Find and prepare app logo
         run: |
           mkdir -p app/src/main/res/drawable
           mkdir -p app/src/main/res/mipmap-mdpi
@@ -46,36 +46,19 @@ jobs:
           mkdir -p app/src/main/res/mipmap-xxhdpi
           mkdir -p app/src/main/res/mipmap-xxxhdpi
 
-          LOGO=$(find website -type f \( \
-            -iname "logo.png" -o \
-            -iname "logo.jpg" -o \
-            -iname "logo.jpeg" \
-          \) | head -n 1)
-
-          SPLASH=$(find website -type f \( \
-            -iname "screen.png" -o \
-            -iname "screen.jpg" -o \
-            -iname "screen.jpeg" \
-          \) | head -n 1)
+          LOGO=$(find website -type f \
+            \( -iname "logo.png" -o -iname "logo.jpg" -o -iname "logo.jpeg" \) \
+            | head -n 1)
 
           if [ -z "$LOGO" ]; then
-            echo "ERROR: logo file not found"
-            find website -maxdepth 5 -type f
-            exit 1
-          fi
-
-          if [ -z "$SPLASH" ]; then
-            echo "ERROR: screen file not found"
+            echo "logo file not found"
             find website -maxdepth 5 -type f
             exit 1
           fi
 
           echo "Logo found: $LOGO"
-          echo "Splash found: $SPLASH"
 
           cp "$LOGO" app/src/main/res/drawable/app_logo.png
-          cp "$SPLASH" app/src/main/res/drawable/splash_image.png
-
           cp "$LOGO" app/src/main/res/mipmap-mdpi/ic_launcher.png
           cp "$LOGO" app/src/main/res/mipmap-hdpi/ic_launcher.png
           cp "$LOGO" app/src/main/res/mipmap-xhdpi/ic_launcher.png
@@ -88,18 +71,10 @@ jobs:
           cp "$LOGO" app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
           cp "$LOGO" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
 
-      - name: Enable AndroidX
-        run: |
-          cat > gradle.properties <<'EOF'
-          android.useAndroidX=true
-          android.enableJetifier=true
-          EOF
-
       - name: Create Android project
         run: |
           mkdir -p app/src/main/java/com/digital/calculator/app
           mkdir -p app/src/main/res/values
-          mkdir -p app/src/main/res/drawable
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -145,10 +120,6 @@ jobs:
                   versionName '1.0.2'
               }
           }
-
-          dependencies {
-              implementation 'androidx.core:core-splashscreen:1.0.1'
-          }
           EOF
 
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -161,11 +132,10 @@ jobs:
                   android:label="Digital Calculator"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher_round"
-                  android:usesCleartextTraffic="true"
-                  android:allowBackup="true">
+                  android:usesCleartextTraffic="true">
 
                   <activity
-                      android:name=".SplashActivity"
+                      android:name=".MainActivity"
                       android:exported="true">
 
                       <intent-filter>
@@ -175,10 +145,6 @@ jobs:
 
                   </activity>
 
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="false"/>
-
               </application>
 
           </manifest>
@@ -187,74 +153,18 @@ jobs:
           cat > app/src/main/res/values/styles.xml <<'EOF'
           <resources>
 
-              <style name="AppTheme"
-                  parent="Theme.Material.Light.NoActionBar">
+              <style
+                  name="AppTheme"
+                  parent="@android:style/Theme.Material.Light.NoActionBar">
 
                   <item name="android:fontFamily">sans</item>
                   <item name="android:colorAccent">#FF9800</item>
-                  <item name="android:statusBarColor">#FFFFFF</item>
-                  <item name="android:navigationBarColor">#FFFFFF</item>
                   <item name="android:windowLightStatusBar">true</item>
+                  <item name="android:statusBarColor">#FFFFFF</item>
 
               </style>
 
           </resources>
-          EOF
-
-          cat > app/src/main/java/com/digital/calculator/app/SplashActivity.java <<'EOF'
-          package com.digital.calculator.app;
-
-          import android.app.Activity;
-          import android.content.Intent;
-          import android.os.Bundle;
-          import android.os.Handler;
-          import android.os.Looper;
-          import android.graphics.Color;
-          import android.view.Gravity;
-          import android.view.ViewGroup;
-          import android.widget.ImageView;
-          import android.widget.LinearLayout;
-
-          public class SplashActivity extends Activity {
-
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-
-                  getWindow().setStatusBarColor(Color.WHITE);
-                  getWindow().setNavigationBarColor(Color.WHITE);
-
-                  LinearLayout layout = new LinearLayout(this);
-                  layout.setOrientation(LinearLayout.VERTICAL);
-                  layout.setGravity(Gravity.CENTER);
-                  layout.setBackgroundColor(Color.WHITE);
-
-                  ImageView image = new ImageView(this);
-                  image.setImageResource(R.drawable.splash_image);
-                  image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-
-                  layout.addView(
-                      image,
-                      new LinearLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.MATCH_PARENT
-                      )
-                  );
-
-                  setContentView(layout);
-
-                  new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                      Intent intent = new Intent(
-                          SplashActivity.this,
-                          MainActivity.class
-                      );
-
-                      startActivity(intent);
-                      finish();
-
-                  }, 1500);
-              }
-          }
           EOF
 
           cat > app/src/main/java/com/digital/calculator/app/MainActivity.java <<'EOF'
@@ -311,5 +221,5 @@ jobs:
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: DigitalCalculator-AAB-API36-Version3
+          name: DigitalCalculator-AAB-API36
           path: app/build/outputs/bundle/release/app-release.aab
